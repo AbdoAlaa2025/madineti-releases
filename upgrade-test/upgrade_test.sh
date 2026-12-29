@@ -23,7 +23,7 @@ adb wait-for-device
 adb shell getprop ro.build.version.sdk
 echo "abis the device claims: $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
 
-launch() { launch; }
+launch() { adb shell am start -n "$ACTIVITY" 2>&1 | head -3; }
 
 say "install the old build"
 OUT=$(adb install -r "$OLD_APK" 2>&1); echo "$OUT"
