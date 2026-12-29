@@ -1,8 +1,8 @@
 {
-  "version": "0.11.46",
-  "versionCode": 75,
-  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.46-vc75/madineti-0.11.46-vc75.apk",
-  "sha256": "f26744033f5d2373a6d05ca83a6cb12d7e3a9b3bb465f63c51827c966b811146",
-  "size": 32450946,
-  "notes": "الفاتورة بقت تعد البلاطات اللي بتتحاسب عليها: ٤ من ١٠ · ٦٠٠. والطريق بقى بفلوس ١٥٠ للبلاطة."
+  "version": "0.11.47",
+  "versionCode": 76,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.47-vc76/madineti-0.11.47-vc76.apk",
+  "sha256": "5d947157e01aa4fa5cbd436af1382f0f2cbd436d41e1694cd8ba183697b1d623",
+  "size": 32455042,
+  "notes": "التحديث مبيديّعش المدينة: الحفظ القديم بيتنقل للصيغة الجديدة، والحفظ الأحدث من البيلد بيتمسك في مكانه، والملف اللي مش بيتقرا بيتحفظ نسخة منه بدل ما يتمسح."
 }
