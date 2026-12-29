@@ -47,11 +47,21 @@ adb push "$HERE/fixture-city.json" "/data/data/$PKG/files/city-1.json"
 adb shell chown "$UID_APP:$UID_APP" "/data/data/$PKG/files/city-1.json"
 adb shell chmod 600 "/data/data/$PKG/files/city-1.json"
 adb shell ls -l "/data/data/$PKG/files/"
+FIXTURE_SHA=$(sha256sum "$HERE/fixture-city.json" | cut -d' ' -f1)
+echo "the file the test pushed: $FIXTURE_SHA"
 
 say "open the old build on that city, then background it so it writes its own save"
-adb shell am start -n "$ACTIVITY" >/dev/null 2>&1
+adb shell am start -n "$ACTIVITY" 2>&1 | head -3
 sleep 35
+PID=$(adb shell pidof "$PKG" | tr -d '\r')
+echo "the app process: ${PID:-none}"
 adb exec-out screencap -p > "$WORK/before.png"
+if [ -z "$PID" ]; then
+  echo "FAIL: the old build did not stay running on this device"
+  adb logcat -d -t 200 | grep -aiE "madineti|godot|AndroidRuntime|FATAL" | tail -30
+  echo "TOTAL FAILURES: 1"
+  exit 1
+fi
 adb shell input keyevent KEYCODE_HOME
 sleep 8
 adb shell am force-stop "$PKG"
@@ -65,6 +75,11 @@ if [ -z "$SAVE" ]; then
 fi
 adb pull "$SAVE" "$WORK/before.json" >/dev/null 2>&1
 BEFORE_SHA=$(sha256sum "$WORK/before.json" | cut -d' ' -f1)
+if [ "$BEFORE_SHA" = "$FIXTURE_SHA" ]; then
+  echo "FAIL: the save file is still exactly the one the test pushed, so the app never wrote it itself"
+  echo "TOTAL FAILURES: 1"
+  exit 1
+fi
 BEFORE_COUNTS=$(counts "$WORK/before.json")
 echo "before sha256: $BEFORE_SHA"
 echo "before counts: $BEFORE_COUNTS"
@@ -81,9 +96,17 @@ VER=$(adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | xar
 echo "installed now: $VER"
 
 say "open the new build and check the city is the same one"
-adb shell am start -n "$ACTIVITY" >/dev/null 2>&1
+adb shell am start -n "$ACTIVITY" 2>&1 | head -3
 sleep 35
+PID2=$(adb shell pidof "$PKG" | tr -d '\r')
+echo "the app process after the update: ${PID2:-none}"
 adb exec-out screencap -p > "$WORK/after.png"
+if [ -z "$PID2" ]; then
+  echo "FAIL: the new build did not stay running on this device"
+  adb logcat -d -t 200 | grep -aiE "madineti|godot|AndroidRuntime|FATAL" | tail -30
+  echo "TOTAL FAILURES: 1"
+  exit 1
+fi
 adb shell input keyevent KEYCODE_HOME
 sleep 8
 adb shell am force-stop "$PKG"
