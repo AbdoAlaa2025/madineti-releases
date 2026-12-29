@@ -61,14 +61,16 @@ FIXTURE_SHA=$(sha256sum "$HERE/fixture-city.json" | cut -d' ' -f1)
 echo "the file the test pushed: $FIXTURE_SHA"
 
 say "open the old build on that city, then background it so it writes its own save"
+adb logcat -c 2>/dev/null || true
 launch
-sleep 35
+sleep 60
 PID=$(adb shell pidof "$PKG" | tr -d '\r')
 echo "the app process: ${PID:-none}"
 adb exec-out screencap -p > "$WORK/before.png"
 if [ -z "$PID" ]; then
   echo "FAIL: the old build did not stay running on this device"
-  adb logcat -d -t 200 | grep -aiE "madineti|godot|AndroidRuntime|FATAL" | tail -30
+  adb logcat -d > /tmp/logcat-old-build.txt 2>&1 || true
+  adb logcat -d | grep -aiE "madineti|godot|AndroidRuntime|FATAL|GLES|Vulkan|libc" | tail -60
   echo "TOTAL FAILURES: 1"
   exit 1
 fi
@@ -107,13 +109,14 @@ echo "installed now: $VER"
 
 say "open the new build and check the city is the same one"
 launch
-sleep 35
+sleep 60
 PID2=$(adb shell pidof "$PKG" | tr -d '\r')
 echo "the app process after the update: ${PID2:-none}"
 adb exec-out screencap -p > "$WORK/after.png"
 if [ -z "$PID2" ]; then
   echo "FAIL: the new build did not stay running on this device"
-  adb logcat -d -t 200 | grep -aiE "madineti|godot|AndroidRuntime|FATAL" | tail -30
+  adb logcat -d > /tmp/logcat-new-build.txt 2>&1 || true
+  adb logcat -d | grep -aiE "madineti|godot|AndroidRuntime|FATAL|GLES|Vulkan|libc" | tail -60
   echo "TOTAL FAILURES: 1"
   exit 1
 fi
