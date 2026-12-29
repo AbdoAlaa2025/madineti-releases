@@ -1,8 +1,8 @@
 {
-  "version": "0.11.45",
-  "versionCode": 74,
-  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.45-vc74/madineti-0.11.45-vc74.apk",
-  "sha256": "4503d484fd95f2869afc5b055926bebb56e89b6cc0a3f5889e34c6c678f617ae",
+  "version": "0.11.46",
+  "versionCode": 75,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.46-vc75/madineti-0.11.46-vc75.apk",
+  "sha256": "f26744033f5d2373a6d05ca83a6cb12d7e3a9b3bb465f63c51827c966b811146",
   "size": 32450946,
-  "notes": "الطريق بقى بفلوس، وانت بتسحب بتشوف الفاتورة فوق صباعك: عدد البلاطات وسعرها، والبلاطات اللي مش قادر عليها بتبان حمرا."
+  "notes": "الفاتورة بقت تعد البلاطات اللي بتتحاسب عليها: ٤ من ١٠ · ٦٠٠. والطريق بقى بفلوس ١٥٠ للبلاطة."
 }
