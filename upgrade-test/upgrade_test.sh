@@ -21,10 +21,15 @@ adb devices
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
 adb shell getprop ro.build.version.sdk
+echo "abis the device claims: $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
 
 say "install the old build"
 OUT=$(adb install -r "$OLD_APK" 2>&1); echo "$OUT"
-echo "$OUT" | grep -q "Success" || fail "the old build did not install"
+if ! echo "$OUT" | grep -q "Success"; then
+  echo "FAIL: the old build did not install: $OUT"
+  echo "TOTAL FAILURES: 1"
+  exit 1
+fi
 
 say "let the app create its data directory"
 adb shell am start -n "$ACTIVITY" >/dev/null 2>&1
@@ -66,7 +71,11 @@ echo "before counts: $BEFORE_COUNTS"
 
 say "install the new build over the old one, with no uninstall"
 OUT=$(adb install -r "$NEW_APK" 2>&1); echo "$OUT"
-echo "$OUT" | grep -q "Success" || fail "the new build did not install over the old one"
+if ! echo "$OUT" | grep -q "Success"; then
+  echo "FAIL: the new build did not install over the old one: $OUT"
+  echo "TOTAL FAILURES: 1"
+  exit 1
+fi
 
 VER=$(adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | xargs)
 echo "installed now: $VER"
