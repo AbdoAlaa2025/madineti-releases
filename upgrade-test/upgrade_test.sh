@@ -7,7 +7,7 @@ set -uo pipefail
 OLD_APK="${1:?old apk}"
 NEW_APK="${2:?new apk}"
 PKG="com.aladdinadv.madineti"
-ACTIVITY="$PKG/org.godotengine.godot.Godot"
+ACTIVITY=""  # resolved from the device, so a renamed activity cannot break the test
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"
 FAIL=0
@@ -23,6 +23,8 @@ adb wait-for-device
 adb shell getprop ro.build.version.sdk
 echo "abis the device claims: $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
 
+launch() { launch; }
+
 say "install the old build"
 OUT=$(adb install -r "$OLD_APK" 2>&1); echo "$OUT"
 if ! echo "$OUT" | grep -q "Success"; then
@@ -31,8 +33,16 @@ if ! echo "$OUT" | grep -q "Success"; then
   exit 1
 fi
 
+ACTIVITY=$(adb shell cmd package resolve-activity --brief "$PKG" | tr -d '\r' | tail -1)
+echo "launch activity: $ACTIVITY"
+if [ -z "$ACTIVITY" ] || [ "$ACTIVITY" = "No activity found" ]; then
+  echo "FAIL: the installed package has no launch activity"
+  echo "TOTAL FAILURES: 1"
+  exit 1
+fi
+
 say "let the app create its data directory"
-adb shell am start -n "$ACTIVITY" >/dev/null 2>&1
+launch
 sleep 30
 adb shell input keyevent KEYCODE_HOME
 sleep 5
@@ -51,7 +61,7 @@ FIXTURE_SHA=$(sha256sum "$HERE/fixture-city.json" | cut -d' ' -f1)
 echo "the file the test pushed: $FIXTURE_SHA"
 
 say "open the old build on that city, then background it so it writes its own save"
-adb shell am start -n "$ACTIVITY" 2>&1 | head -3
+launch
 sleep 35
 PID=$(adb shell pidof "$PKG" | tr -d '\r')
 echo "the app process: ${PID:-none}"
@@ -96,7 +106,7 @@ VER=$(adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | xar
 echo "installed now: $VER"
 
 say "open the new build and check the city is the same one"
-adb shell am start -n "$ACTIVITY" 2>&1 | head -3
+launch
 sleep 35
 PID2=$(adb shell pidof "$PKG" | tr -d '\r')
 echo "the app process after the update: ${PID2:-none}"
