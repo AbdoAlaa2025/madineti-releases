@@ -1,7 +1,8 @@
 {
-  "latest": "0.11.43",
-  "version_code": 72,
-  "apk_url": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.43-vc72/madineti-0.11.43-vc72.apk",
+  "version": "0.11.44",
+  "versionCode": 73,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.44-vc73/madineti-0.11.44-vc73.apk",
+  "sha256": "106a69293f571008acaacc2b536d0a72f70be64b516e4b07a26fd2b2292a4d3a",
   "size": 32442754,
-  "sha256": "169642d64250ee30256dbe44abbac195b327e7b81e4d2bdf0bbf91c942428fe6"
+  "notes": "دايرة الخدمة على مبنى مبني: دوس على أي خدمة قايمة من غير أداة في إيدك وهتلاقي الدايره حوالينها."
 }
