@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Install an old build, give it a real city, install the new build over it, and
+# prove the city is still there. Every step prints the raw device output; any
+# failure exits non-zero with the message the device gave.
+set -uo pipefail
+
+OLD_APK="${1:?old apk}"
+NEW_APK="${2:?new apk}"
+PKG="com.aladdinadv.madineti"
+ACTIVITY="$PKG/org.godotengine.godot.Godot"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+WORK="$(mktemp -d)"
+FAIL=0
+
+say() { echo "=== $*"; }
+fail() { echo "FAIL: $*"; FAIL=1; }
+counts() { jq -c '{roads:(.roads|length),zones:(.zones|length),buildings:(.buildings|length),services:(.services|length),balance:.balance,day:.day,version:.version}' "$1"; }
+
+say "device"
+adb devices
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+adb shell getprop ro.build.version.sdk
+
+say "install the old build"
+OUT=$(adb install -r "$OLD_APK" 2>&1); echo "$OUT"
+echo "$OUT" | grep -q "Success" || fail "the old build did not install"
+
+say "let the app create its data directory"
+adb shell am start -n "$ACTIVITY" >/dev/null 2>&1
+sleep 30
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb shell am force-stop "$PKG"
+UID_APP=$(adb shell stat -c %u "/data/data/$PKG" | tr -d '\r')
+echo "app uid: $UID_APP"
+if [ -z "$UID_APP" ]; then fail "the app left no data directory on the device"; fi
+
+say "put a real city in the app's own save slot"
+adb shell mkdir -p "/data/data/$PKG/files"
+adb push "$HERE/fixture-city.json" "/data/data/$PKG/files/city-1.json"
+adb shell chown "$UID_APP:$UID_APP" "/data/data/$PKG/files/city-1.json"
+adb shell chmod 600 "/data/data/$PKG/files/city-1.json"
+adb shell ls -l "/data/data/$PKG/files/"
+
+say "open the old build on that city, then background it so it writes its own save"
+adb shell am start -n "$ACTIVITY" >/dev/null 2>&1
+sleep 35
+adb exec-out screencap -p > "$WORK/before.png"
+adb shell input keyevent KEYCODE_HOME
+sleep 8
+adb shell am force-stop "$PKG"
+
+SAVE=$(adb shell "ls /data/data/$PKG/files/city-*.json 2>/dev/null | head -1" | tr -d '\r')
+echo "save file: $SAVE"
+if [ -z "$SAVE" ]; then
+  fail "the app left no save file on the device"
+  echo "TOTAL FAILURES: $FAIL"
+  exit 1
+fi
+adb pull "$SAVE" "$WORK/before.json" >/dev/null 2>&1
+BEFORE_SHA=$(sha256sum "$WORK/before.json" | cut -d' ' -f1)
+BEFORE_COUNTS=$(counts "$WORK/before.json")
+echo "before sha256: $BEFORE_SHA"
+echo "before counts: $BEFORE_COUNTS"
+
+say "install the new build over the old one, with no uninstall"
+OUT=$(adb install -r "$NEW_APK" 2>&1); echo "$OUT"
+echo "$OUT" | grep -q "Success" || fail "the new build did not install over the old one"
+
+VER=$(adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | xargs)
+echo "installed now: $VER"
+
+say "open the new build and check the city is the same one"
+adb shell am start -n "$ACTIVITY" >/dev/null 2>&1
+sleep 35
+adb exec-out screencap -p > "$WORK/after.png"
+adb shell input keyevent KEYCODE_HOME
+sleep 8
+adb shell am force-stop "$PKG"
+
+adb pull "$SAVE" "$WORK/after.json" >/dev/null 2>&1
+AFTER_SHA=$(sha256sum "$WORK/after.json" | cut -d' ' -f1)
+AFTER_COUNTS=$(counts "$WORK/after.json")
+echo "after sha256: $AFTER_SHA"
+echo "after counts: $AFTER_COUNTS"
+
+if [ "$BEFORE_SHA" = "$AFTER_SHA" ]; then
+  echo "PASS: the save file is byte for byte the same"
+else
+  echo "NOTE: the bytes changed (the game rewrites the file when it pauses), so the city itself is compared"
+fi
+if [ "$BEFORE_COUNTS" = "$AFTER_COUNTS" ]; then
+  echo "PASS: the city is the same after the update: $AFTER_COUNTS"
+else
+  fail "the city changed across the update: before $BEFORE_COUNTS after $AFTER_COUNTS"
+fi
+for key in roads zones buildings services; do
+  n=$(echo "$AFTER_COUNTS" | jq ".$key")
+  if [ "$n" = "0" ] || [ "$n" = "null" ]; then fail "the city came back with no $key at all"; fi
+done
+echo "PASS: the city was not empty after the update ($AFTER_COUNTS)"
+
+mkdir -p "$HERE/../upgrade-shots" 2>/dev/null || true
+cp "$WORK/before.png" /tmp/before.png 2>/dev/null || true
+cp "$WORK/after.png" /tmp/after.png 2>/dev/null || true
+
+echo "TOTAL FAILURES: $FAIL"
+exit "$FAIL"

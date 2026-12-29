@@ -1,0 +1,47 @@
+name: upgrade test
+on:
+  workflow_dispatch:
+    inputs:
+      old_version:
+        description: the build already on the phone
+        default: 0.11.46-vc75
+      new_version:
+        description: the build that has to install over it
+        default: 0.11.47-vc76
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: download both builds from their releases
+        run: |
+          OLD="${{ inputs.old_version }}"
+          NEW="${{ inputs.new_version }}"
+          curl -sSL -o old.apk "https://github.com/${{ github.repository }}/releases/download/v$OLD/madineti-$OLD.apk"
+          curl -sSL -o new.apk "https://github.com/${{ github.repository }}/releases/download/v$NEW/madineti-$NEW.apk"
+          ls -l old.apk new.apk
+          sha256sum old.apk new.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: google_apis
+          arch: x86
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048
+          script: bash upgrade-test/upgrade_test.sh old.apk new.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upgrade-screenshots
+          path: |
+            /tmp/before.png
+            /tmp/after.png
+          if-no-files-found: ignore
