@@ -1,8 +1,8 @@
 {
-  "version": "0.11.48",
-  "versionCode": 77,
-  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.48-vc77/madineti-0.11.48-vc77.apk",
-  "sha256": "24aaeef883cc68c54c105aa505e95d4f505713948425cbcdee2342292b6f2780",
-  "size": 32455042,
-  "notes": "أي مبنى ناقصه كهربا أو ماية أو صرف بقت تطلع فوقه علامة حمرا في اللعب نفسه، وبتختفي أول ما الخدمة ترجع."
+  "version": "0.11.49",
+  "versionCode": 78,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.49-vc78/madineti-0.11.49-vc78.apk",
+  "sha256": "5f4e26be433c6534af0949c1f1f41865300e8ce7f5d27e8b0705a77055211e5b",
+  "size": 32459138,
+  "notes": "سعر المحطة بقى بيبان تحت صباعك قبل ما تحطها، وبيبقى أحمر لو الفلوس مش كفاية. نفس مكان فاتورة الطريق."
 }
