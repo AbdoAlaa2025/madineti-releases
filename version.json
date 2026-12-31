@@ -1,8 +1,8 @@
 {
-  "version": "0.11.49",
-  "versionCode": 78,
-  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.49-vc78/madineti-0.11.49-vc78.apk",
-  "sha256": "5f4e26be433c6534af0949c1f1f41865300e8ce7f5d27e8b0705a77055211e5b",
+  "version": "0.11.50",
+  "versionCode": 79,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.50-vc79/madineti-0.11.50-vc79.apk",
+  "sha256": "8fa2047cba48cd177296b900a55e932b2a4a1652bb840ea620f1cf1567380940",
   "size": 32459138,
-  "notes": "سعر المحطة بقى بيبان تحت صباعك قبل ما تحطها، وبيبقى أحمر لو الفلوس مش كفاية. نفس مكان فاتورة الطريق."
+  "notes": "الزحمة بقت تبان على الأسفلت نفسه: بتبدأ من ٦٠٪ من سعة الطريق وبتوسّع مع الزحمة لحد ما تاخد معظم الطريق."
 }
