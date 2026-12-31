@@ -1,8 +1,8 @@
 {
-  "version": "0.11.47",
-  "versionCode": 76,
-  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.47-vc76/madineti-0.11.47-vc76.apk",
-  "sha256": "5d947157e01aa4fa5cbd436af1382f0f2cbd436d41e1694cd8ba183697b1d623",
+  "version": "0.11.48",
+  "versionCode": 77,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.48-vc77/madineti-0.11.48-vc77.apk",
+  "sha256": "24aaeef883cc68c54c105aa505e95d4f505713948425cbcdee2342292b6f2780",
   "size": 32455042,
-  "notes": "التحديث مبيديّعش المدينة: الحفظ القديم بيتنقل للصيغة الجديدة، والحفظ الأحدث من البيلد بيتمسك في مكانه، والملف اللي مش بيتقرا بيتحفظ نسخة منه بدل ما يتمسح."
+  "notes": "أي مبنى ناقصه كهربا أو ماية أو صرف بقت تطلع فوقه علامة حمرا في اللعب نفسه، وبتختفي أول ما الخدمة ترجع."
 }
