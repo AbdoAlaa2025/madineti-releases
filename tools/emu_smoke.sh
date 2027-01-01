@@ -8,7 +8,7 @@ PROOF_FILE=emu-proof.json
 write_proof() {  # $1 = PASS | NOT_VERIFIED | FAIL
   EMU_STATUS="$1" EMU_PKG="${PKG:-}" EMU_VERSION="${EMU_VERSION:-${GITHUB_REF_NAME:-}}" \
   EMU_VC="${VC:-}" EMU_COLORS="${COLORS:-0}" EMU_AREA="${AREA:-0}" EMU_TEXTS="${TEXTS:-0}" EMU_FG="${FG_OK:-0}" \
-  EMU_TEXT_MODE="${EMU_TEXT_MODE:-uiautomator}" \
+  EMU_TEXT_MODE="${EMU_TEXT_MODE:-uiautomator}" EMU_SCREEN="${SCREEN_LAST:-none}" \
   EMU_RUN_ID="${GITHUB_RUN_ID:-}" EMU_REPO="${GITHUB_REPOSITORY:-}" \
   EMU_COMMIT="${GITHUB_SHA:-}" EMU_WORKFLOW="${GITHUB_WORKFLOW:-}" \
   python3 - <<'PYPROOF'
@@ -35,6 +35,7 @@ proof = {
     'text_mode': env('EMU_TEXT_MODE', 'uiautomator'),
     'foreground': 'app' if env('EMU_FG') == '1' else 'not-app',
     'run_id': run_id,
+    'screen': env('EMU_SCREEN', 'none'),
     'commit_sha': commit_sha,
     'repo': env('EMU_REPO'),
     'workflow_name': workflow_name,
@@ -323,17 +324,7 @@ if [ -n "$ERR_LOG" ]; then
   ERR_WHAT="$ERR_WHAT $ERR_LOG"
 fi
 echo "SMOKE-SCREEN: ${SCREEN_LAST:-none}"
-# الشاشة اللي اتقاست جزء من الإثبات: «الصورة سليمة» مش كفاية من غير اسم الشاشة
-# اللي كانت مفتوحة. الحقل ده بيتقرا مع باقي الحقول في السجل.
-if [ -f emu-proof.json ]; then
-  SCREEN_NAME="${SCREEN_LAST:-none}" python3 - <<'PYP'
-import json, os
-p = 'emu-proof.json'
-d = json.load(open(p, encoding='utf-8'))
-d['screen'] = os.environ.get('SCREEN_NAME', 'none')
-json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-PYP
-fi
+
 echo "SMOKE-ERROR-TEXT: $([ "$ERR_TEXT" = 1 ] && echo yes || echo no)"
 
 echo "SMOKE-SHOT-COLORS: $COLORS"
