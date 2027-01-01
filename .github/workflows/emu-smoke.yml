@@ -57,6 +57,7 @@ jobs:
             echo "releases seen: $(jq -r 'if type=="array" then (length|tostring) else "ERROR: "+.message end' rel.json) · tags: $(jq -r 'if type=="array" then ([.[].tag_name]|join(",")) else "" end' rel.json)"
             URL="$(jq -r --arg t "$TAG" '.[] | select(.tag_name == $t) | .assets[] | select(.name | endswith(".apk")) | .url' rel.json | head -1)"
             [ -n "$URL" ] || { echo "::error::مفيش APK في الإصدار $TAG"; exit 1; }
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$URL" -o app.apk
           elif [ -n "$APK_URL" ]; then
             curl -fsSL "$APK_URL" -o app.apk
           else
