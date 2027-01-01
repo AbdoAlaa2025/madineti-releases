@@ -1,8 +1,8 @@
 {
-  "version": "0.11.51",
-  "versionCode": 80,
-  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.51-vc80/madineti-0.11.51-vc80.apk",
-  "sha256": "58a24a0f9d4a79b46acf70e4a2041e57b24e3ba4fec8cfa4f0b53ed4508a3ad0",
-  "size": 32459138,
-  "notes": "طريق زحم وطريق واقف بقوا لونين: عنبري لحد سعة الطريق، وأحمر بعدها بس."
+  "version": "0.11.52",
+  "versionCode": 81,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.52-vc81/madineti-0.11.52-vc81.apk",
+  "sha256": "88757ec644a30bc62a2276558cf555c9c9617b8e8bf30c999fc496acf651a379",
+  "size": 32463234,
+  "notes": "اسم الشركة الرسمي في شاشة «حول»، وعلامة كهرمانية على أي مبنى اتقطع عن الطريق أو قاعد على طريق واقف."
 }
