@@ -1,8 +1,8 @@
 {
-  "version": "0.11.52",
-  "versionCode": 81,
-  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.52-vc81/madineti-0.11.52-vc81.apk",
-  "sha256": "88757ec644a30bc62a2276558cf555c9c9617b8e8bf30c999fc496acf651a379",
+  "version": "0.11.53",
+  "versionCode": 82,
+  "apk": "https://github.com/AbdoAlaa2025/madineti-releases/releases/download/v0.11.53-vc82/madineti-0.11.53-vc82.apk",
+  "sha256": "db899b8178d06a8ff4814b7f513c97a3a2017bd3ce3dea7c27d0da267bac77c6",
   "size": 32463234,
-  "notes": "اسم الشركة الرسمي في شاشة «حول»، وعلامة كهرمانية على أي مبنى اتقطع عن الطريق أو قاعد على طريق واقف."
+  "notes": "نص الملكية في شاشة «حول» بقى بين السطور مساحة تكفي إنه يتقري."
 }
