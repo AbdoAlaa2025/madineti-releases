@@ -323,6 +323,17 @@ if [ -n "$ERR_LOG" ]; then
   ERR_WHAT="$ERR_WHAT $ERR_LOG"
 fi
 echo "SMOKE-SCREEN: ${SCREEN_LAST:-none}"
+# الشاشة اللي اتقاست جزء من الإثبات: «الصورة سليمة» مش كفاية من غير اسم الشاشة
+# اللي كانت مفتوحة. الحقل ده بيتقرا مع باقي الحقول في السجل.
+if [ -f emu-proof.json ]; then
+  SCREEN_NAME="${SCREEN_LAST:-none}" python3 - <<'PYP'
+import json, os
+p = 'emu-proof.json'
+d = json.load(open(p, encoding='utf-8'))
+d['screen'] = os.environ.get('SCREEN_NAME', 'none')
+json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+PYP
+fi
 echo "SMOKE-ERROR-TEXT: $([ "$ERR_TEXT" = 1 ] && echo yes || echo no)"
 
 echo "SMOKE-SHOT-COLORS: $COLORS"
