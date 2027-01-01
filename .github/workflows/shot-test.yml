@@ -60,6 +60,11 @@ jobs:
             sleep 3
             adb shell am start -n com.aladdinadv.madineti/com.godot.game.GodotAppLauncher
             sleep 30
+            # The emulator's own launcher raises "isn't responding" over the game
+            # while it settles. "Wait" is the second row of that dialog; tapping it
+            # keeps the game on screen instead of closing anything.
+            adb shell input tap 370 1482 || true
+            sleep 3
             adb exec-out screencap -p > shot.png || true
             sleep 15
             adb exec-out screencap -p > shot-45.png || true
