@@ -1,0 +1,64 @@
+name: shot-test
+# صورة من الـAPK المنشور نفسه على محاكي حقيقي: بتثبّت النسخة اللي المستخدم
+# بينزّلها، بتفتحها، وبتحفظ اللي على الشاشة. مش رسم ومش لقطة من نسخة تانية.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+      version:
+        required: true
+      wait:
+        description: "ثواني قبل اللقطة"
+        required: false
+        default: "45"
+permissions:
+  contents: write
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: نزّل الـAPK
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases?per_page=50" -o rel.json
+          URL="$(jq -r --arg t "$TAG" '.[] | select(.tag_name == $t) | .assets[] | select(.name | endswith(".apk")) | .url' rel.json | head -1)"
+          [ -n "$URL" ] || { echo "::error::مفيش APK في الإصدار $TAG"; exit 1; }
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$URL" -o app.apk
+          sha256sum app.apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: صوّر الشاشة
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r app.apk
+            adb shell am start -n com.aladdinadv.madineti/com.godot.game.GodotAppLauncher
+            sleep ${{ inputs.wait }}
+            adb exec-out screencap -p > shot.png || true
+            ls -l shot.png
+            adb logcat -d > logcat-shot.txt 2>/dev/null || true
+            grep -a "EMU-SCREEN\|DEV_LOCATION" logcat-shot.txt | tail -4 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shot-${{ inputs.version }}
+          path: |
+            shot.png
+            logcat-shot.txt
