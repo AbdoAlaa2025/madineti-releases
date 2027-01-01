@@ -247,8 +247,17 @@ if [ "$TEXT_MODE" = "internal" ]; then
   SCREENS="$(adb logcat -d 2>/dev/null | grep -o 'EMU-SCREEN: .*' | sed 's/EMU-SCREEN: //' | tail -5)"
   TEXTS="$(printf '%s' "$SCREENS" | grep -c . || true)"
   DUMP_PKG="$PKG"
-  echo "   بصمة داخلية: $TEXTS سطر · آخرها: $(printf '%s' "$SCREENS" | tail -1)"
-  [ "$TEXTS" -ge 1 ] && TEXT_OK=1
+  SCREEN_LAST="$(printf '%s' "$SCREENS" | tail -1)"
+  echo "   بصمة داخلية: $TEXTS سطر · آخرها: $SCREEN_LAST"
+  # اسم الشاشة لازم يكون من قايمة معروفة: أي سطر «EMU-SCREEN» غامض مش دليل إن
+  # الشاشة الحقيقية اترسمت، وشاشة خطأ ممكن تطبع سطر برضه.
+  KNOWN_SCREENS="${EMU_SCREENS:-loading main-menu city}"
+  SCREEN_OK=0
+  for known in $KNOWN_SCREENS; do
+    [ "$SCREEN_LAST" = "$known" ] && SCREEN_OK=1
+  done
+  echo "   الشاشة معروفة؟ $([ "$SCREEN_OK" = 1 ] && echo yes || echo "no ($SCREEN_LAST)")"
+  [ "$TEXTS" -ge 1 ] && [ "$SCREEN_OK" = 1 ] && TEXT_OK=1
 else
   DUMP=ui-smoke-clean.xml
   [ -f "$DUMP" ] || DUMP=ui-smoke.xml
@@ -265,11 +274,35 @@ echo "   $FG"
 FG_OK=0
 printf '%s' "$FG" | grep -q "$PKG" && FG_OK=1
 
+# نص خطأ على الشاشة معناه إن الشاشة اللي اتقاست مش شاشة اللعبة: شاشة استثناء
+# مليانة ألوان ومساحة وبتعدّي أي فحص شكلي، فبنقرا الكلام نفسه.
+ERR_TEXT=0
+ERR_WHAT=""
+if [ -f ui-smoke-clean.xml ] || [ -f ui-smoke.xml ]; then
+  DUMPE=ui-smoke-clean.xml
+  [ -f "$DUMPE" ] || DUMPE=ui-smoke.xml
+  ERR_WHAT="$(grep -o 'text="[^"]*"' "$DUMPE" 2>/dev/null | grep -iE 'exception|stack trace|not responding|stopped working|fatal|script error' | head -2)"
+  [ -n "$ERR_WHAT" ] && ERR_TEXT=1
+fi
+# مقصور على عملية التطبيق نفسها: logcat فيه ضجيج النظام، وحطّ «stack trace»
+# من تطبيق تاني كان هيحوّل نسخة سليمة لفشل.
+if printf '%s' "${RUNNING:-none}" | grep -qE '^[0-9]+$'; then
+  ERR_LOG="$(adb logcat -d --pid="$RUNNING" 2>/dev/null | grep -iE 'SCRIPT ERROR|Unhandled exception|FATAL EXCEPTION|Assertion failed|stack trace:' | head -2)"
+else
+  ERR_LOG=""
+fi
+if [ -n "$ERR_LOG" ]; then
+  ERR_TEXT=1
+  ERR_WHAT="$ERR_WHAT $ERR_LOG"
+fi
+echo "SMOKE-SCREEN: ${SCREEN_LAST:-none}"
+echo "SMOKE-ERROR-TEXT: $([ "$ERR_TEXT" = 1 ] && echo yes || echo no)"
+
 echo "SMOKE-SHOT-COLORS: $COLORS"
 echo "SMOKE-SHOT-AREA: $AREA"
 echo "SMOKE-APP-TEXT: $TEXTS nodes (package ${DUMP_PKG:-none}) · mode ${TEXT_MODE:-uiautomator}"
 echo "SMOKE-FOREGROUND: $([ "$FG_OK" = 1 ] && echo app || echo not-app)"
-if [ "$SHOT_OK" = 1 ] && [ "$TEXT_OK" = 1 ] && [ "$FG_OK" = 1 ]; then
+if [ "$SHOT_OK" = 1 ] && [ "$TEXT_OK" = 1 ] && [ "$FG_OK" = 1 ] && [ "$ERR_TEXT" = 0 ]; then
   echo "SMOKE: PASS ($PKG — صورة فيها $COLORS لون و$AREA مساحة غير الخلفية، $TEXTS نص من التطبيق، والـactivity بتاعته في المقدمة، ومفيش كراش)"
   write_proof PASS
 else
@@ -277,6 +310,7 @@ else
   [ "$SHOT_OK" = 1 ] || REASONS="$REASONS الصورة فاضية/بلا محتوى($COLORS لون · مساحة $AREA);"
   [ "$TEXT_OK" = 1 ] || REASONS="$REASONS نص التطبيق مش ظاهر($TEXTS);"
   [ "$FG_OK" = 1 ] || REASONS="$REASONS المقدمة مش التطبيق;"
+  [ "$ERR_TEXT" = 0 ] || REASONS="$REASONS على الشاشة نص خطأ/استثناء: $(printf '%s' "$ERR_WHAT" | head -c 200);"
   echo "SMOKE: NOT VERIFIED —$REASONS"
   write_proof NOT_VERIFIED
   adb logcat -d > logcat-smoke.txt 2>/dev/null || true
