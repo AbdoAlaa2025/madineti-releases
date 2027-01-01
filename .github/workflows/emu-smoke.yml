@@ -29,8 +29,10 @@ on:
         description: "google_apis = Pixel launcher · default = AOSP Launcher3"
         required: false
         default: "google_apis"
+# draft releases are invisible to a read-only token, and the APK under test
+# lives in a draft until the gate passes
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   smoke:
@@ -50,10 +52,10 @@ jobs:
             # the whole point here is to test the APK before it goes public. So
             # list the releases with the repo token, drafts included, and match
             # the tag by hand.
-            URL="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases?per_page=50" \
-              | jq -r --arg t "$TAG" '.[] | select(.tag_name == $t) | .assets[] | select(.name | endswith(".apk")) | .url' \
-              | head -1)"
+            curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases?per_page=50" -o rel.json
+            echo "releases seen: $(jq -r 'if type=="array" then (length|tostring) else "ERROR: "+.message end' rel.json) · tags: $(jq -r 'if type=="array" then ([.[].tag_name]|join(",")) else "" end' rel.json)"
+            URL="$(jq -r --arg t "$TAG" '.[] | select(.tag_name == $t) | .assets[] | select(.name | endswith(".apk")) | .url' rel.json | head -1)"
             [ -n "$URL" ] || { echo "::error::مفيش APK في الإصدار $TAG"; exit 1; }
           elif [ -n "$APK_URL" ]; then
             curl -fsSL "$APK_URL" -o app.apk
