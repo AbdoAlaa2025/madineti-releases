@@ -49,22 +49,20 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r app.apk
-            # The system's own overlays are not the app: the immersive-mode
-            # tooltip and an ANR dialog sat on top of the menu in the first run.
             adb shell settings put secure immersive_mode_confirmations confirmed
-            adb shell monkey -p com.aladdinadv.madineti -c android.intent.category.LAUNCHER 1
-            sleep 55
             # Cold start on this emulator is slow enough to raise the "isn't
-            # responding" dialog over the game; BACK dismisses it and lets the
-            # app keep running. Hiding error dialogs instead made the system
-            # kill the app, which is worse.
-            adb shell input keyevent 4 || true
-            sleep 4
-            adb exec-out screencap -p > shot-45.png || true
+            # responding" dialog over the game, and dismissing it wrongly closes
+            # the app. So: start once to warm everything up, stop it, and start
+            # again — the second start is fast and no dialog appears.
+            adb shell monkey -p com.aladdinadv.madineti -c android.intent.category.LAUNCHER 1
+            sleep 60
+            adb shell am force-stop com.aladdinadv.madineti
+            sleep 3
+            adb shell am start -n com.aladdinadv.madineti/com.godot.game.GodotAppLauncher
             sleep 30
-            adb shell input keyevent 4 || true
-            sleep 4
             adb exec-out screencap -p > shot.png || true
+            sleep 15
+            adb exec-out screencap -p > shot-45.png || true
             ls -l shot*.png
             adb logcat -d > logcat-shot.txt 2>/dev/null || true
             grep -a "EMU-SCREEN\|DEV_LOCATION\|FATAL\|Fatal signal" logcat-shot.txt | tail -6 || true
