@@ -10,6 +10,7 @@ write_proof() {  # $1 = PASS | NOT_VERIFIED | FAIL
   EMU_VC="${VC:-}" EMU_COLORS="${COLORS:-0}" EMU_AREA="${AREA:-0}" EMU_TEXTS="${TEXTS:-0}" EMU_FG="${FG_OK:-0}" \
   EMU_TEXT_MODE="${EMU_TEXT_MODE:-uiautomator}" \
   EMU_RUN_ID="${GITHUB_RUN_ID:-}" EMU_REPO="${GITHUB_REPOSITORY:-}" \
+  EMU_COMMIT="${GITHUB_SHA:-}" EMU_WORKFLOW="${GITHUB_WORKFLOW:-}" \
   python3 - <<'PYPROOF'
 import datetime, hashlib, json, os
 def env(k, d=''):
@@ -20,6 +21,8 @@ try:
 except Exception:
     pass
 run_id = env('EMU_RUN_ID')
+commit_sha = env('EMU_COMMIT')
+workflow_name = env('EMU_WORKFLOW')
 proof = {
     'status': env('EMU_STATUS'),
     'package': env('EMU_PKG'),
@@ -32,6 +35,10 @@ proof = {
     'text_mode': env('EMU_TEXT_MODE', 'uiautomator'),
     'foreground': 'app' if env('EMU_FG') == '1' else 'not-app',
     'run_id': run_id,
+    'commit_sha': commit_sha,
+    'repo': env('EMU_REPO'),
+    'workflow_name': workflow_name,
+    'mode': 'ci',
     'run_url': ('https://github.com/%s/actions/runs/%s' % (env('EMU_REPO'), run_id)) if run_id else '',
     'verified_at': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
 }
@@ -325,6 +332,7 @@ echo "SMOKE-FOREGROUND: $([ "$FG_OK" = 1 ] && echo app || echo not-app)"
 if [ "$SHOT_OK" = 1 ] && [ "$TEXT_OK" = 1 ] && [ "$FG_OK" = 1 ] && [ "$ERR_TEXT" = 0 ]; then
   echo "SMOKE: PASS ($PKG — صورة فيها $COLORS لون و$AREA مساحة غير الخلفية، $TEXTS نص من التطبيق، والـactivity بتاعته في المقدمة، ومفيش كراش)"
   write_proof PASS
+  cp emu-proof.json test-proof.json 2>/dev/null || true
 else
   REASONS=""
   [ "$SHOT_OK" = 1 ] || REASONS="$REASONS الصورة فاضية/بلا محتوى($COLORS لون · مساحة $AREA);"
