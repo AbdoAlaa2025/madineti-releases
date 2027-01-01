@@ -224,6 +224,19 @@ if [ -f shot-smoke-home.png ] && [ "$SHOT" != "shot-smoke-home.png" ]; then
     SHOT=shot-smoke-home.png
   fi
 fi
+# الشاشة ممكن تكون لسه بتترسم (خصوصًا مع GPU برمجي على المحاكي): لقطة سودا في
+# اللحظة دي مش دليل إن اللعبة مش شغالة. بنعيد التصوير بدل ما نحكم على أول فريم.
+tries=0
+while [ "$tries" -lt 6 ]; do
+  C="$(python3 tools/png_colors.py "$SHOT" 2>/dev/null | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
+  case "${C:-0}" in ''|*[!0-9]*) C=0;; esac
+  [ "$C" -ge 400 ] && break
+  tries=$((tries + 1))
+  echo "   الشاشة لسه فاضية ($C لون) — إعادة تصوير $tries"
+  sleep 5
+  shot "$SHOT"
+done
+
 RAW="$(python3 tools/png_colors.py "$SHOT" 2>/dev/null | head -1)"
 COLORS="$(printf '%s' "$RAW" | sed -nE 's/.*COLORS=([0-9]+).*/\1/p')"
 AREA="$(printf '%s' "$RAW" | sed -nE 's/.*AREA=([0-9.]+).*/\1/p')"
