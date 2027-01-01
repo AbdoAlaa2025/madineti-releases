@@ -55,15 +55,10 @@ jobs:
             adb shell am start -n com.aladdinadv.madineti/com.godot.game.GodotAppLauncher
             sleep 50
             adb logcat -d > logcat-location.txt 2>/dev/null || true
+            # The emulator action runs each line in its own shell, so the check is
+            # one line: variables and if-blocks do not survive between lines.
             grep -a "DEV_LOCATION" logcat-location.txt | tail -2 || true
-            LINE="$(grep -a "DEV_LOCATION" logcat-location.txt | tail -1 || true)"
-            echo "$LINE"
-            if printf '%s' "$LINE" | grep -qE "device=[0-9]+\.[0-9]+,-?[0-9]+\.[0-9]+"; then
-              echo "LOCATION: PASS — the plugin returned a real coordinate"
-            else
-              echo "::error::الجسر مرجّعش إحداثيات: $LINE"
-              exit 1
-            fi
+            grep -a "DEV_LOCATION" logcat-location.txt | grep -qE "device=-?[0-9]+\.[0-9]+,-?[0-9]+\.[0-9]+" && echo "LOCATION: PASS — the plugin returned a real coordinate" || (echo "::error::الجسر مرجّعش إحداثيات" && exit 1)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
