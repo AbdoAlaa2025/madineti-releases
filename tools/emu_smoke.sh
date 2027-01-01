@@ -47,6 +47,11 @@ adb wait-for-device
 # «الصورة فاضية» على شاشة سليمة. stayon بيخلي الشاشة مولّعة طول الفحص.
 adb shell svc power stayon true >/dev/null 2>&1 || true
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+# أندرويد بيعرض «Viewing full screen — To exit, swipe down from the top» أول مرة
+# اللعبة تدخل ملء الشاشة. لو ما اتشالش، اللقطة تبقى صورة دايلوج النظام: ألوان
+# كفاية ومساحة كفاية، وفحص «فيه نص؟» بيعدّي عليه — وده بالظبط اللي بيخلي بوابة
+# تقيس شاشة مش شاشة اللعبة. السطر ده بيوقّف الدايلوج من أصله.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
@@ -230,8 +235,10 @@ case "$AREA" in ''|*[!0-9.]*) AREA=0.000;; esac
 echo "   ألوان فريدة: $COLORS · مساحة غير الخلفية: $AREA"
 # العدّاد لوحده مؤشر ضعيف على تصميم مسطّح (شاشة سليمة بتطلع ١٧٦ لون). المساحة **أرضية فقط**
 # ضد الشاشة الفاضية — مش حكم على التصميم: تصميم كروت بيضا على خلفية فاتحة بيطلع ٠٫٠٨ وهو سليم.
+# ٦٠ لون كان سقف منخفض يعدّي عليه دايلوج النظام (٦٨ لون). شاشة اللعبة الحقيقية
+# بتطلع آلاف الألوان، فالحد هنا ٤٠٠: أقل من كده معناه إن اللي في الصورة مش اللعبة.
 SHOT_OK=0
-if [ "$COLORS" -ge 60 ] && python3 -c "import sys; sys.exit(0 if float('$AREA') >= 0.05 else 1)"; then
+if [ "$COLORS" -ge 400 ] && python3 -c "import sys; sys.exit(0 if float('$AREA') >= 0.05 else 1)"; then
   SHOT_OK=1
 fi
 
