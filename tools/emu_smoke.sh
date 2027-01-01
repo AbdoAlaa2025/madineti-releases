@@ -282,3 +282,7 @@ else
   adb logcat -d > logcat-smoke.txt 2>/dev/null || true
   exit 1
 fi
+
+# the log always survives: the app's own lines (location, screen names) are the
+# evidence a passing run is read for
+adb logcat -d > logcat-smoke.txt 2>/dev/null || true
