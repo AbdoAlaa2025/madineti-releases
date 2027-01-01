@@ -242,7 +242,9 @@ if [ "$TEXT_MODE" = "internal" ]; then
   # تطبيقات بترسم بنفسها (Godot · Unity · Flutter) مش بتعمل Views، فـuiautomator أعمى عنها
   # حتى لو الشاشة مليانة كلام. العقد: التطبيق بيطبع «EMU-SCREEN: <اسم الشاشة>» في اللوج
   # بعد ما الشاشة تظهر فعلًا — والأداة بتقبل السطر ده بديل معتمد لشرط النصوص.
-  SCREENS="$(printf '%s' "$LOGCAT_ALL" | grep -o 'EMU-SCREEN: .*' | sed 's/EMU-SCREEN: //' | tail -5)"
+  # اقرأ اللوج من جديد: التطبيق ممكن يطبع سطر الشاشة بعد اللقطة اللي اتاخدت لفحص الكراش،
+  # والنسخة القديمة بتحوّل شاشة سليمة لفشل. (تعديل محلي على الحزمة v3)
+  SCREENS="$(adb logcat -d 2>/dev/null | grep -o 'EMU-SCREEN: .*' | sed 's/EMU-SCREEN: //' | tail -5)"
   TEXTS="$(printf '%s' "$SCREENS" | grep -c . || true)"
   DUMP_PKG="$PKG"
   echo "   بصمة داخلية: $TEXTS سطر · آخرها: $(printf '%s' "$SCREENS" | tail -1)"
