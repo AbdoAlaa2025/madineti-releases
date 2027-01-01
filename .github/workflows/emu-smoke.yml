@@ -50,21 +50,10 @@ jobs:
             # the whole point here is to test the APK before it goes public. So
             # list the releases with the repo token, drafts included, and match
             # the tag by hand.
-            URL="$(TAG="$TAG" python3 - <<'PYPY'
-import json, os, urllib.request
-api = os.environ['GITHUB_API_URL'] + '/repos/' + os.environ['GITHUB_REPOSITORY']
-h = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'}
-def get(u):
-    return json.load(urllib.request.urlopen(urllib.request.Request(u, headers=h)))
-url = ''
-for r in get(api + '/releases?per_page=50'):
-    if r.get('tag_name') == os.environ['TAG']:
-        apk = [x for x in r.get('assets', []) if x['name'].endswith('.apk')]
-        url = apk[0]['url'] if apk else ''
-        break
-print(url)
-PYPY
-)"
+            URL="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+              | jq -r --arg t "$TAG" '.[] | select(.tag_name == $t) | .assets[] | select(.name | endswith(".apk")) | .url' \
+              | head -1)"
             [ -n "$URL" ] || { echo "::error::مفيش APK في الإصدار $TAG"; exit 1; }
           elif [ -n "$APK_URL" ]; then
             curl -fsSL "$APK_URL" -o app.apk
