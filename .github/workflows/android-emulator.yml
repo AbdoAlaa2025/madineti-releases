@@ -1,0 +1,52 @@
+name: Android emulator screenshot
+# Proves what the app actually shows on a real Android surface: installs the
+# APK on an emulator, launches it, and uploads timed screenshots plus logcat.
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: Direct, publicly downloadable APK URL (a Pages or release-asset link, not a page)
+        required: true
+      package:
+        description: Android package name
+        required: false
+        default: com.aladdinadv.madineti
+
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the APK
+        run: |
+          curl -fL --retry 3 --retry-delay 5 -o app.apk "${{ inputs.apk_url }}"
+          ls -l app.apk
+          sha256sum app.apk
+
+      - name: Emulator, install, launch, screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r app.apk
+            adb shell monkey -p "${{ inputs.package }}" -c android.intent.category.LAUNCHER 1
+            for i in 1 2 3 4 5 6 7 8; do
+              sleep 12
+              adb exec-out screencap -p > "shot-$i.png"
+            done
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" || true
+            adb logcat -d > logcat.txt || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: |
+            shot-*.png
+            logcat.txt
