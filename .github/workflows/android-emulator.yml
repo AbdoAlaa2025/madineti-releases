@@ -47,11 +47,11 @@ jobs:
       - name: Emulator, install, launch, screenshot
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 30
+          target: default
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -accel on -camera-back none
           script: |
             adb install -r app.apk
             adb shell monkey -p "${{ inputs.package }}" -c android.intent.category.LAUNCHER 1
