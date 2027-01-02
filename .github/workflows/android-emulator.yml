@@ -19,7 +19,9 @@ on:
         default: com.aladdinadv.madineti
 
 permissions:
-  contents: read
+  # Read is not enough to fetch an asset from a draft release, and a draft is the
+  # whole point: the gate runs before the package is published.
+  contents: write
 
 jobs:
   screenshot:
