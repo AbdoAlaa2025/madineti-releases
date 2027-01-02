@@ -46,9 +46,15 @@ jobs:
 
       - name: Emulator, install, launch, screenshot
         uses: reactivecircus/android-emulator-runner@v2
+        # The hosted runner is itself a VM without nested virtualisation, so the
+        # emulator has no hardware CPU accelerator. TCG (pure software) is slower
+        # but it is the only way to get a real Android surface here.
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 30
           target: default
+          disable-linux-hw-accel: true
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -accel on -camera-back none
