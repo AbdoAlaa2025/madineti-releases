@@ -1,16 +1,28 @@
 name: Android emulator screenshot
 # Proves what the app actually shows on a real Android surface: installs the
 # APK on an emulator, launches it, and uploads timed screenshots plus logcat.
+# The APK is fetched from this repository's own release by tag, which works for
+# a draft release too: the runner's token can read it, so the gate never has to
+# ask for a package to be published before it has been checked.
 on:
   workflow_dispatch:
     inputs:
-      apk_url:
-        description: Direct, publicly downloadable APK URL (a Pages or release-asset link, not a page)
+      release_tag:
+        description: Release tag that carries the APK (a draft is fine)
+        required: true
+      asset_name:
+        description: Asset file name on that release
+        required: true
+      expected_sha256:
+        description: sha256 the downloaded APK must have
         required: true
       package:
         description: Android package name
         required: false
         default: com.aladdinadv.madineti
+
+permissions:
+  contents: read
 
 jobs:
   screenshot:
@@ -19,11 +31,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download the APK
+      - name: Download the APK from the release (draft included)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -fL --retry 3 --retry-delay 5 -o app.apk "${{ inputs.apk_url }}"
+          gh release download "${{ inputs.release_tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern "${{ inputs.asset_name }}" \
+            --output app.apk --clobber
           ls -l app.apk
-          sha256sum app.apk
+          GOT=$(sha256sum app.apk | cut -d' ' -f1)
+          echo "sha256 $GOT"
+          [ "$GOT" = "${{ inputs.expected_sha256 }}" ] || { echo "!! sha256 mismatch"; exit 1; }
 
       - name: Emulator, install, launch, screenshot
         uses: reactivecircus/android-emulator-runner@v2
