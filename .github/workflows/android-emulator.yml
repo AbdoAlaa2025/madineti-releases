@@ -7,11 +7,8 @@ name: Android emulator screenshot
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: Release tag that carries the APK (a draft is fine)
-        required: true
-      asset_name:
-        description: Asset file name on that release
+      asset_id:
+        description: Release asset id that carries the APK (a draft is fine)
         required: true
       expected_sha256:
         description: sha256 the downloaded APK must have
@@ -35,10 +32,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download "${{ inputs.release_tag }}" \
-            --repo "${{ github.repository }}" \
-            --pattern "${{ inputs.asset_name }}" \
-            --output app.apk --clobber
+          gh api -H "Accept: application/octet-stream" \
+            "/repos/${{ github.repository }}/releases/assets/${{ inputs.asset_id }}" > app.apk
           ls -l app.apk
           GOT=$(sha256sum app.apk | cut -d' ' -f1)
           echo "sha256 $GOT"
